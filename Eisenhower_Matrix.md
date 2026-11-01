@@ -1,0 +1,6 @@
+# Eisenhower Matrix: Photo Settings Analyzer
+
+|                   | **Urgent** | **Not Urgent** |
+|-------------------|------------|----------------|
+| **Important**     | **Do (MVP)**<br>• Read EXIF settings (aperture, shutter speed, ISO, focal length) from every JPEG in a folder<br>• Print a summary of the most-used settings<br>• Flag photos likely to be blurry (shutter speed too slow for the focal length)<br>• Give a short tip explaining each flagged photo's problem<br>• Recommend settings for the environment | **Schedule (V2.0+)**<br>• Support iPhone HEIC photos and Sony RAW (.ARW) files<br>• Compare settings of photos marked "good" vs. "bad"<br>• Filter results by date or time of day<br>• Warn about likely underexposed (dark) photos<br>• Export the summary as a CSV or HTML report |
+| **Not Important** | **Delegate (Use a library)**<br>• Reading EXIF data from image files (metadata-extractor)<br>• Handling JPEG, HEIC, and RAW file formats (metadata-extractor)<br>• Drawing charts of settings<br>• Parsing command-line options like the folder path (picocli) | **Delete (Cut it)**<br>• A full graphical or web interface<br>• Detecting blur by analyzing the actual image pixels<br>• Lens shopping recommendations with store links<br>• Editing or fixing photos inside the tool |
