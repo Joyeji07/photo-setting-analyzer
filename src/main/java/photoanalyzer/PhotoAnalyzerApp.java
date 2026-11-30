@@ -5,6 +5,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 
@@ -31,23 +32,24 @@ public class PhotoAnalyzerApp implements Callable<Integer> {
             return 0;
         }
 
+        // One bad file shouldn't stop the whole folder, so problems are collected and reported at the end
         ExifReader reader = new ExifReader();
+        List<PhotoSettings> photos = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
         for (File file : photoFiles) {
             try {
-                PhotoSettings s = reader.read(file);
-                if (s.hasNoSettings()) {
-                    System.out.println(file.getName() + ": no camera settings found (EXIF missing)");
+                PhotoSettings settings = reader.read(file);
+                if (settings.hasNoSettings()) {
+                    skipped.add(file.getName() + ": no camera settings found (EXIF missing)");
                 } else {
-                    System.out.printf("%-24s %-7s %-8s %-9s %s%n", s.fileName(),
-                            SettingsFormatter.aperture(s.aperture()),
-                            SettingsFormatter.shutter(s.shutterSeconds()),
-                            SettingsFormatter.iso(s.iso()),
-                            SettingsFormatter.focalLength(s.focalLength()));
+                    photos.add(settings);
                 }
             } catch (PhotoReadException e) {
-                System.out.println("Skipped: " + e.getMessage());
+                skipped.add(e.getMessage());
             }
         }
+
+        System.out.print(new ReportPrinter().render(folder.getPath(), photoFiles.size(), photos, skipped));
         return 0;
     }
 
