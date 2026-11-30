@@ -77,6 +77,8 @@ public class ReportPrinter {
                     SettingsFormatter.shutter(p.shutterSeconds()), effectiveFocalLabel(p)));
             out.append("    Why: ").append(tip.why()).append('\n');
             out.append("    Fix: ").append(tip.fix()).append('\n');
+            SettingsRecommender.recommend(p).ifPresent(rec ->
+                    out.append("    Try: ").append(describe(rec, p)).append('\n'));
         }
 
         int unchecked = photos.size() - checkable.size();
@@ -90,5 +92,17 @@ public class ReportPrinter {
     static String effectiveFocalLabel(PhotoSettings p) {
         String label = SettingsFormatter.focalLength(p.effectiveFocalLength());
         return p.focalLength35mm() != null ? label + " (35mm equiv.)" : label;
+    }
+
+    static String describe(SettingsRecommender.Recommendation rec, PhotoSettings original) {
+        if (rec.needsTripod()) {
+            return "keep these settings but use a tripod. There isn't enough light for a sharp handheld shot.";
+        }
+        String settings = SettingsFormatter.shutter(rec.shutterSeconds()) + ", "
+                + SettingsFormatter.aperture(rec.aperture()) + ", " + SettingsFormatter.iso(rec.iso());
+        String note = rec.aperture() < original.aperture()
+                ? " (same brightness, if your lens opens to " + SettingsFormatter.aperture(rec.aperture()) + ")"
+                : " (same brightness, fast enough to avoid shake)";
+        return settings + note;
     }
 }
