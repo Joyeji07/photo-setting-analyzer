@@ -24,6 +24,7 @@ public class ReportPrinter {
         if (!photos.isEmpty()) {
             appendSummary(out, SettingsSummary.of(photos));
             appendSettingsTable(out, photos);
+            appendBlurSection(out, photos);
         }
         if (!skipped.isEmpty()) {
             out.append("\nSkipped\n");
@@ -60,5 +61,34 @@ public class ReportPrinter {
                     SettingsFormatter.iso(p.iso()),
                     SettingsFormatter.focalLength(p.focalLength())));
         }
+    }
+
+    private void appendBlurSection(StringBuilder out, List<PhotoSettings> photos) {
+        List<PhotoSettings> checkable = photos.stream().filter(BlurChecker::canCheck).toList();
+        List<PhotoSettings> blurry = checkable.stream().filter(BlurChecker::isLikelyBlurry).toList();
+
+        out.append(String.format("%nPossible blur (%d of %d photos checked)%n", blurry.size(), checkable.size()));
+        if (blurry.isEmpty()) {
+            out.append("  None. Every checked photo used a fast enough shutter speed.\n");
+        }
+        for (PhotoSettings p : blurry) {
+            double focal = p.effectiveFocalLength();
+            out.append(String.format("  %-24s %s at %s (safe: %s or faster)%n", p.fileName(),
+                    SettingsFormatter.shutter(p.shutterSeconds()),
+                    effectiveFocalLabel(p),
+                    SettingsFormatter.shutter(BlurChecker.slowestSafeShutter(focal))));
+        }
+
+        int unchecked = photos.size() - checkable.size();
+        if (unchecked > 0) {
+            out.append(String.format("  (%d photo(s) couldn't be checked: shutter speed or focal length missing)%n",
+                    unchecked));
+        }
+    }
+
+    /** Says when a focal length is the 35mm equivalent so it doesn't look like it contradicts the table. */
+    static String effectiveFocalLabel(PhotoSettings p) {
+        String label = SettingsFormatter.focalLength(p.effectiveFocalLength());
+        return p.focalLength35mm() != null ? label + " (35mm equiv.)" : label;
     }
 }
