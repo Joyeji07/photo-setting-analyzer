@@ -1,26 +1,17 @@
 package photoanalyzer;
 
 /**
- * The camera settings saved in one photo's EXIF data.
- *
- * <p>Every setting is a wrapper type (Double/Integer) instead of a primitive so it can be
- * {@code null}. Screenshots, edited exports, and photos sent through messaging apps often have
- * some or all of their EXIF data stripped, and "unknown" must not be confused with 0.
- *
- * @param fileName        the photo's file name
- * @param aperture        f-number, e.g. 2.8 means f/2.8
- * @param shutterSeconds  exposure time in seconds, e.g. 0.004 means 1/250s
- * @param iso             ISO sensitivity
- * @param focalLength     the lens's real focal length in millimeters
- * @param focalLength35mm the 35mm-equivalent focal length, if the camera recorded it
+ * The camera settings saved in one photo.
+ * I used Double/Integer instead of double/int so a missing value can be null
+ * (screenshots and edited photos often have no settings saved), which is different from 0.
  */
 public record PhotoSettings(
         String fileName,
-        Double aperture,
-        Double shutterSeconds,
+        Double aperture,          // f-number, e.g. 2.8 means f/2.8
+        Double shutterSeconds,    // e.g. 0.004 means 1/250s
         Integer iso,
-        Double focalLength,
-        Double focalLength35mm) {
+        Double focalLength,       // real focal length in mm
+        Double focalLength35mm) { // 35mm-equivalent focal length, if the camera saved it
 
     /** Creates a record for a photo that has no camera settings at all. */
     public static PhotoSettings empty(String fileName) {
@@ -32,14 +23,14 @@ public record PhotoSettings(
         return aperture == null && shutterSeconds == null && iso == null && focalLength == null;
     }
 
-    /**
-     * The focal length to use for shake/blur math.
-     *
-     * <p>Prefers the 35mm-equivalent value because a smaller sensor magnifies hand shake.
-     * An iPhone's main lens is about 5mm, so using the real value would claim 1/5s is safe
-     * handheld, which is wrong; its 35mm equivalent (about 26mm) gives the realistic 1/26s.
-     */
+    /** The focal length to use for the blur rule. */
     public Double effectiveFocalLength() {
-        return focalLength35mm != null ? focalLength35mm : focalLength;
+        // Use the 35mm equivalent when we have it, because small sensors make shake worse.
+        // An iPhone lens is really about 5mm, which would say 1/5s is safe (it isn't).
+        // Its 35mm equivalent is about 26mm, which gives the realistic 1/26s.
+        if (focalLength35mm != null) {
+            return focalLength35mm;
+        }
+        return focalLength;
     }
 }

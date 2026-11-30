@@ -1,14 +1,12 @@
 package photoanalyzer;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
-/** Saves the analysis as a CSV file, one row per photo, so it can be sorted and charted in a spreadsheet. */
+/** Saves the results as a CSV file (one row per photo) that opens in Excel or Numbers. */
 public final class CsvExporter {
 
     static final String HEADER = "file,aperture,shutter_seconds,shutter,iso,focal_length_mm,focal_length_35mm,"
@@ -17,51 +15,63 @@ public final class CsvExporter {
     private CsvExporter() {
     }
 
-    /** Writes the header plus one row per photo, replacing the file if it already exists. */
     public static void export(List<PhotoSettings> photos, Path file) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add(HEADER);
         for (PhotoSettings photo : photos) {
             lines.add(toRow(photo));
         }
-        Files.write(file, lines, StandardCharsets.UTF_8);
+        Files.write(file, lines);
     }
 
     static String toRow(PhotoSettings p) {
-        Optional<SettingsRecommender.Recommendation> rec = SettingsRecommender.recommend(p);
-        // The raw shutter value (seconds) is kept next to the friendly label because a
-        // spreadsheet can sort and average numbers but not text like "1/250s".
-        List<String> fields = List.of(
-                escape(p.fileName()),
-                number(p.aperture()),
-                number(p.shutterSeconds()),
-                p.shutterSeconds() == null ? "" : SettingsFormatter.shutter(p.shutterSeconds()),
-                p.iso() == null ? "" : String.valueOf(p.iso()),
-                number(p.focalLength()),
-                number(p.focalLength35mm()),
-                BlurChecker.canCheck(p) ? String.valueOf(BlurChecker.isLikelyBlurry(p)) : "",
-                rec.filter(r -> !r.needsTripod()).map(r -> SettingsFormatter.shutter(r.shutterSeconds())).orElse(""),
-                rec.filter(r -> !r.needsTripod()).map(r -> SettingsFormatter.aperture(r.aperture())).orElse(""),
-                rec.filter(r -> !r.needsTripod()).map(r -> String.valueOf(r.iso())).orElse(""),
-                rec.map(r -> String.valueOf(r.needsTripod())).orElse(""));
-        return String.join(",", fields);
+        String shutterLabel = "";
+        if (p.shutterSeconds() != null) {
+            shutterLabel = SettingsFormatter.shutter(p.shutterSeconds());
+        }
+        String iso = "";
+        if (p.iso() != null) {
+            iso = String.valueOf(p.iso());
+        }
+        String blurry = "";
+        if (BlurChecker.canCheck(p)) {
+            blurry = String.valueOf(BlurChecker.isLikelyBlurry(p));
+        }
+
+        // Recommendation columns stay empty for sharp photos
+        String recShutter = "";
+        String recAperture = "";
+        String recIso = "";
+        String tripod = "";
+        SettingsRecommender.Recommendation rec = SettingsRecommender.recommend(p);
+        if (rec != null) {
+            tripod = String.valueOf(rec.needsTripod());
+            if (!rec.needsTripod()) {
+                recShutter = SettingsFormatter.shutter(rec.shutterSeconds());
+                recAperture = SettingsFormatter.aperture(rec.aperture());
+                recIso = String.valueOf(rec.iso());
+            }
+        }
+
+        // I keep the raw shutter seconds next to the "1/250s" label because
+        // a spreadsheet can sort numbers but not text
+        return escape(p.fileName()) + "," + number(p.aperture()) + "," + number(p.shutterSeconds()) + ","
+                + shutterLabel + "," + iso + "," + number(p.focalLength()) + "," + number(p.focalLength35mm()) + ","
+                + blurry + "," + recShutter + "," + recAperture + "," + recIso + "," + tripod;
     }
 
-    /**
-     * Missing values become empty cells. Double.toString is used instead of String.format because
-     * format() follows the computer's language settings, and with German or French settings it writes 2.8
-     * as "2,8", which would split one number into two CSV columns.
-     */
     private static String number(Double value) {
-        return value == null ? "" : Double.toString(value);
+        // Double.toString always writes "2.8". String.format can write "2,8" on computers
+        // set to German or French, which would split one number into two CSV columns
+        if (value == null) {
+            return "";
+        }
+        return Double.toString(value);
     }
 
-    /**
-     * Quotes a field that contains a comma, quote, or line break, doubling any quotes inside
-     * (the standard CSV rule), so a file named {@code trip, day 1.jpg} stays in one column.
-     */
+    /** Puts quotes around file names with commas or quotes so they stay in one column. */
     static String escape(String field) {
-        if (field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")) {
+        if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
             return "\"" + field.replace("\"", "\"\"") + "\"";
         }
         return field;

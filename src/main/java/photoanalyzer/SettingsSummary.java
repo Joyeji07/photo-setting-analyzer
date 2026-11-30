@@ -1,16 +1,15 @@
 package photoanalyzer;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
-/** The most-used value of each setting across a set of photos. */
+/** Finds the most-used value of each setting across all photos. */
 public class SettingsSummary {
 
     /** A setting label (like "f/2.8") and how many photos used it. */
-    public record ValueCount(String value, long count) {
+    public record ValueCount(String value, int count) {
     }
 
     private final ValueCount aperture;
@@ -26,33 +25,40 @@ public class SettingsSummary {
     }
 
     public static SettingsSummary of(List<PhotoSettings> photos) {
-        return new SettingsSummary(
-                mostCommon(photos, p -> SettingsFormatter.aperture(p.aperture())),
-                mostCommon(photos, p -> SettingsFormatter.shutter(p.shutterSeconds())),
-                mostCommon(photos, p -> SettingsFormatter.iso(p.iso())),
-                mostCommon(photos, p -> SettingsFormatter.focalLength(p.focalLength())));
+        List<String> apertures = new ArrayList<>();
+        List<String> shutters = new ArrayList<>();
+        List<String> isos = new ArrayList<>();
+        List<String> focalLengths = new ArrayList<>();
+
+        // I count the formatted labels instead of the raw numbers, because 0.016666 and
+        // 0.0167 are both "1/60s" to a photographer but different doubles to Java
+        for (PhotoSettings p : photos) {
+            apertures.add(SettingsFormatter.aperture(p.aperture()));
+            shutters.add(SettingsFormatter.shutter(p.shutterSeconds()));
+            isos.add(SettingsFormatter.iso(p.iso()));
+            focalLengths.add(SettingsFormatter.focalLength(p.focalLength()));
+        }
+        return new SettingsSummary(mostCommon(apertures), mostCommon(shutters),
+                mostCommon(isos), mostCommon(focalLengths));
     }
 
-    /**
-     * Finds the label used by the most photos, or null if no photo has this setting.
-     *
-     * <p>Counting the formatted labels instead of the raw doubles groups values that are
-     * equal to a photographer but not to a computer: one camera may store 1/60s as
-     * 0.016666 and another as 0.0167, and both should count as "1/60s".
-     *
-     * <p>On a tie the label seen first wins (LinkedHashMap keeps insertion order and
-     * the photos are sorted by name), so the result is the same every run.
-     */
-    static ValueCount mostCommon(List<PhotoSettings> photos, Function<PhotoSettings, String> label) {
-        Map<String, Long> counts = photos.stream()
-                .map(label)
-                .filter(value -> !value.equals(SettingsFormatter.MISSING))
-                .collect(Collectors.groupingBy(Function.identity(), LinkedHashMap::new, Collectors.counting()));
+    /** Returns the label that appears most often, or null if every value was missing. */
+    static ValueCount mostCommon(List<String> labels) {
+        // LinkedHashMap remembers the order values were added, so on a tie
+        // the value from the first photo wins and the result is the same every run
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String label : labels) {
+            if (label.equals(SettingsFormatter.MISSING)) {
+                continue;
+            }
+            counts.put(label, counts.getOrDefault(label, 0) + 1);
+        }
 
         ValueCount best = null;
-        for (Map.Entry<String, Long> entry : counts.entrySet()) {
-            if (best == null || entry.getValue() > best.count()) {
-                best = new ValueCount(entry.getKey(), entry.getValue());
+        for (String label : counts.keySet()) {
+            int count = counts.get(label);
+            if (best == null || count > best.count()) {
+                best = new ValueCount(label, count);
             }
         }
         return best;

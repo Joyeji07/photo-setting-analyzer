@@ -1,19 +1,12 @@
 package photoanalyzer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Builds the text report shown in the terminal. */
 public class ReportPrinter {
 
-    /**
-     * Builds the whole report as one string. Returning a String instead of printing directly
-     * keeps the formatting easy to test and lets the caller decide where the text goes.
-     *
-     * @param folderName   the folder that was scanned
-     * @param photoCount   how many photo files were found
-     * @param photos       photos that had camera settings
-     * @param skipped      one message per photo that couldn't be analyzed
-     */
+    /** Builds the whole report as one String, so main() just has to print it. */
     public String render(String folderName, int photoCount, List<PhotoSettings> photos, List<String> skipped) {
         StringBuilder out = new StringBuilder();
         out.append("Photo Settings Analyzer\n");
@@ -64,10 +57,18 @@ public class ReportPrinter {
     }
 
     private void appendBlurSection(StringBuilder out, List<PhotoSettings> photos) {
-        List<PhotoSettings> checkable = photos.stream().filter(BlurChecker::canCheck).toList();
-        List<PhotoSettings> blurry = checkable.stream().filter(BlurChecker::isLikelyBlurry).toList();
+        List<PhotoSettings> blurry = new ArrayList<>();
+        int checked = 0;
+        for (PhotoSettings p : photos) {
+            if (BlurChecker.canCheck(p)) {
+                checked++;
+                if (BlurChecker.isLikelyBlurry(p)) {
+                    blurry.add(p);
+                }
+            }
+        }
 
-        out.append(String.format("%nPossible blur (%d of %d photos checked)%n", blurry.size(), checkable.size()));
+        out.append(String.format("%nPossible blur (%d of %d photos checked)%n", blurry.size(), checked));
         if (blurry.isEmpty()) {
             out.append("  None. Every checked photo used a fast enough shutter speed.\n");
         }
@@ -77,21 +78,26 @@ public class ReportPrinter {
                     SettingsFormatter.shutter(p.shutterSeconds()), effectiveFocalLabel(p)));
             out.append("    Why: ").append(tip.why()).append('\n');
             out.append("    Fix: ").append(tip.fix()).append('\n');
-            SettingsRecommender.recommend(p).ifPresent(rec ->
-                    out.append("    Try: ").append(describe(rec, p)).append('\n'));
+            SettingsRecommender.Recommendation rec = SettingsRecommender.recommend(p);
+            if (rec != null) {
+                out.append("    Try: ").append(describe(rec, p)).append('\n');
+            }
         }
 
-        int unchecked = photos.size() - checkable.size();
+        int unchecked = photos.size() - checked;
         if (unchecked > 0) {
             out.append(String.format("  (%d photo(s) couldn't be checked: shutter speed or focal length missing)%n",
                     unchecked));
         }
     }
 
-    /** Says when a focal length is the 35mm equivalent so it doesn't look like it contradicts the table. */
     static String effectiveFocalLabel(PhotoSettings p) {
         String label = SettingsFormatter.focalLength(p.effectiveFocalLength());
-        return p.focalLength35mm() != null ? label + " (35mm equiv.)" : label;
+        // Label it so "75mm" doesn't look like it contradicts the "50mm" in the table above
+        if (p.focalLength35mm() != null) {
+            return label + " (35mm equiv.)";
+        }
+        return label;
     }
 
     static String describe(SettingsRecommender.Recommendation rec, PhotoSettings original) {
@@ -100,9 +106,10 @@ public class ReportPrinter {
         }
         String settings = SettingsFormatter.shutter(rec.shutterSeconds()) + ", "
                 + SettingsFormatter.aperture(rec.aperture()) + ", " + SettingsFormatter.iso(rec.iso());
-        String note = rec.aperture() < original.aperture()
-                ? " (same brightness, if your lens opens to " + SettingsFormatter.aperture(rec.aperture()) + ")"
-                : " (same brightness, fast enough to avoid shake)";
-        return settings + note;
+        if (rec.aperture() < original.aperture()) {
+            return settings + " (same brightness, if your lens opens to "
+                    + SettingsFormatter.aperture(rec.aperture()) + ")";
+        }
+        return settings + " (same brightness, fast enough to avoid shake)";
     }
 }

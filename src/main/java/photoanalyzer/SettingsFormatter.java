@@ -11,10 +11,7 @@ public final class SettingsFormatter {
         return fNumber == null ? MISSING : "f/" + trimZero(fNumber);
     }
 
-    /**
-     * Fast shutter speeds are written as fractions (1/250s) and slow ones as seconds (2s),
-     * matching what cameras show on screen.
-     */
+    /** Shows fast speeds as fractions (1/250s) and slow ones in seconds (2s), like a camera does. */
     public static String shutter(Double seconds) {
         if (seconds == null) {
             return MISSING;
@@ -22,7 +19,7 @@ public final class SettingsFormatter {
         if (seconds >= 1) {
             return trimZero(seconds) + "s";
         }
-        // Rounding 1/seconds avoids labels like "1/249.99s" from floating-point error
+        // Round so floating-point error doesn't print something like "1/249.99s"
         return "1/" + Math.round(1 / seconds) + "s";
     }
 

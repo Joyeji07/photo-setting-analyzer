@@ -5,11 +5,8 @@ import java.util.Locale;
 /** Writes a short, beginner-friendly explanation for each photo flagged as likely blurry. */
 public final class TipGenerator {
 
-    /** Above this, the lens is long enough that stabilization makes a real difference. */
-    private static final double LONG_LENS_MM = 200;
-
-    /** Beyond this many stops, a faster shutter alone usually can't fix it handheld. */
-    private static final double VERY_SLOW_STOPS = 3;
+    private static final double LONG_LENS_MM = 200;   // long lenses magnify shake the most
+    private static final double VERY_SLOW_STOPS = 3;  // past this, only a tripod really helps
 
     /** Why the photo is probably blurry, and what to change next time. */
     public record Tip(String why, String fix) {
@@ -18,11 +15,8 @@ public final class TipGenerator {
     private TipGenerator() {
     }
 
-    /**
-     * @throws IllegalArgumentException if the photo isn't flagged as likely blurry, because there's
-     *                                  nothing to explain and it signals a bug in the caller
-     */
     public static Tip tipFor(PhotoSettings photo) {
+        // Only blurry photos get tips, so being called with a sharp one means a bug somewhere
         if (!BlurChecker.isLikelyBlurry(photo)) {
             throw new IllegalArgumentException(photo.fileName() + " is not flagged as blurry");
         }
@@ -48,7 +42,7 @@ public final class TipGenerator {
         return new Tip(why, fix);
     }
 
-    /** "1 stop", "2.3 stops", or "less than a third of a stop" (cameras adjust in 1/3-stop steps). */
+    /** Turns a number like 2.32 into "2.3 stops". */
     static String describeStops(double stops) {
         if (stops < 1.0 / 3) {
             return "less than a third of a stop";
