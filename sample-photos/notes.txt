@@ -1,0 +1,1 @@
+Not a photo. The analyzer ignores files that aren't JPEGs.
