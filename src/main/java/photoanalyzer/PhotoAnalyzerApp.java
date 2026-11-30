@@ -2,9 +2,11 @@ package photoanalyzer;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -17,6 +19,10 @@ public class PhotoAnalyzerApp implements Callable<Integer> {
 
     @Parameters(index = "0", paramLabel = "FOLDER", description = "Folder of JPEG photos to analyze.")
     private File folder;
+
+    @Option(names = "--csv", paramLabel = "FILE",
+            description = "Also save every photo's settings and recommendations to a CSV file.")
+    private File csvFile;
 
     @Override
     public Integer call() {
@@ -50,6 +56,18 @@ public class PhotoAnalyzerApp implements Callable<Integer> {
         }
 
         System.out.print(new ReportPrinter().render(folder.getPath(), photoFiles.size(), photos, skipped));
+
+        if (csvFile != null) {
+            try {
+                CsvExporter.export(photos, csvFile.toPath());
+                System.out.printf("%nSaved %d photo(s) to %s%n", photos.size(), csvFile.getPath());
+            } catch (IOException e) {
+                // NoSuchFileException's message is only the path, so say what usually went wrong instead
+                System.err.println("Error: could not write " + csvFile.getPath()
+                        + ". Check that the folder exists and you can save files there.");
+                return 1;
+            }
+        }
         return 0;
     }
 
