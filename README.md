@@ -20,6 +20,7 @@ This tool turns that hidden data into feedback: it shows which settings you actu
 6. **TipGenerator** explains why each flagged photo is probably blurry and how to fix it.
 7. **SettingsRecommender** works out a faster shutter speed and raises ISO (then opens the aperture if needed) to keep the same brightness, or recommends a tripod when there isn't enough light.
 8. **ReportPrinter** prints everything as one terminal report.
+9. **CsvExporter** (optional, `--csv`) saves one row per photo, with the recommendations, for sorting or charting in a spreadsheet.
 
 ## Tech Stack
 
@@ -30,7 +31,7 @@ This tool turns that hidden data into feedback: it shows which settings you actu
 | Command-line options | [picocli](https://picocli.info/) 4.7 |
 | Tests | JUnit 5 |
 | Build | Maven (via the included Maven Wrapper) |
-| Data storage | None. Data comes from the EXIF metadata inside your photos, and results print to the terminal |
+| Data storage | None. Data comes from the EXIF metadata inside your photos; results print to the terminal and can optionally be saved as CSV |
 
 ## Setup
 
@@ -55,6 +56,7 @@ To run only the tests:
 
 ```bash
 java -jar target/photo-settings-analyzer.jar <folder-of-photos>
+java -jar target/photo-settings-analyzer.jar <folder-of-photos> --csv report.csv
 java -jar target/photo-settings-analyzer.jar --help
 ```
 
@@ -111,6 +113,20 @@ Skipped
   screenshot_no_exif.jpg: no camera settings found (EXIF missing)
 ```
 
+Saving a CSV as well:
+
+```bash
+java -jar target/photo-settings-analyzer.jar sample-photos --csv report.csv
+```
+
+prints the same report, then `Saved 7 photo(s) to report.csv`. The first rows of `report.csv`:
+
+```
+file,aperture,shutter_seconds,shutter,iso,focal_length_mm,focal_length_35mm,likely_blurry,recommended_shutter,recommended_aperture,recommended_iso,needs_tripod
+beach_sunset.jpg,8.0,0.002,1/500s,100,24.0,36.0,false,,,,
+cafe_low_light.jpg,4.0,0.06666666666666667,1/15s,800,50.0,75.0,true,1/80s,f/4,4000,false
+```
+
 Error cases print a clear message instead of a stack trace:
 
 ```
@@ -135,7 +151,7 @@ Error: folder not found: no-such-folder
 - [x] Recommend settings that would keep the shot sharp at the same brightness
 
 **Later (Schedule)**
-- [ ] Export every photo's settings to a CSV file
+- [x] Export every photo's settings to a CSV file (`--csv`)
 - [ ] Support iPhone HEIC photos and Sony RAW (.ARW) files
 - [ ] Compare settings of photos marked "good" vs. "bad"
 - [ ] Filter results by date or time of day
