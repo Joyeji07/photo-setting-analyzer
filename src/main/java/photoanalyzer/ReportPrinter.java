@@ -72,11 +72,11 @@ public class ReportPrinter {
             out.append("  None. Every checked photo used a fast enough shutter speed.\n");
         }
         for (PhotoSettings p : blurry) {
-            double focal = p.effectiveFocalLength();
-            out.append(String.format("  %-24s %s at %s (safe: %s or faster)%n", p.fileName(),
-                    SettingsFormatter.shutter(p.shutterSeconds()),
-                    effectiveFocalLabel(p),
-                    SettingsFormatter.shutter(BlurChecker.slowestSafeShutter(focal))));
+            TipGenerator.Tip tip = TipGenerator.tipFor(p);
+            out.append(String.format("  %s - %s at %s%n", p.fileName(),
+                    SettingsFormatter.shutter(p.shutterSeconds()), effectiveFocalLabel(p)));
+            out.append("    Why: ").append(tip.why()).append('\n');
+            out.append("    Fix: ").append(tip.fix()).append('\n');
         }
 
         int unchecked = photos.size() - checkable.size();
