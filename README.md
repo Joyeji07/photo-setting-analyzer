@@ -1,6 +1,6 @@
 # Photo Settings Analyzer
 
-A Java command-line tool that reads the camera settings saved in a folder of photos, flags shots that are likely blurry, and explains which settings to change.
+A Java command-line tool that reads the camera settings saved in a folder of photos (JPEG, iPhone HEIC, or Sony RAW), flags shots that are likely blurry, and explains which settings to change.
 
 ## The Problem
 
@@ -13,7 +13,7 @@ This tool turns that hidden data into feedback: it shows which settings you actu
 ![System Diagram](System_Diagram.png)
 
 1. **Command line (picocli)** reads the folder path you pass in.
-2. **PhotoScanner** finds every `.jpg`/`.jpeg` file in that folder (any letter case, hidden files skipped).
+2. **PhotoScanner** finds every `.jpg`, `.jpeg`, `.heic`, and `.arw` file in that folder (any letter case, hidden files skipped).
 3. **ExifReader** uses metadata-extractor to read each photo's aperture, shutter speed, ISO, and focal length into a **PhotoSettings** record. Missing values become `null`, and files that aren't real images are reported and skipped instead of crashing the program.
 4. **SettingsSummary** counts the most-used value of each setting.
 5. **BlurChecker** applies the reciprocal rule: handheld, the shutter should be at least `1 / focal length` (using the 35mm-equivalent focal length, so phones and crop-sensor cameras are judged fairly).
@@ -60,7 +60,7 @@ java -jar target/photo-settings-analyzer.jar <folder-of-photos> --csv report.csv
 java -jar target/photo-settings-analyzer.jar --help
 ```
 
-Point it at any folder of JPEGs straight from your camera or phone, for example `~/Pictures/trip`. Photos that were edited, screenshotted, or sent through messaging apps often have their settings stripped, so those show up under "Skipped".
+Point it at any folder of photos straight from your camera or phone (JPEG, iPhone HEIC, or Sony ARW raw files), for example `~/Pictures/trip`. Photos that were edited, screenshotted, or sent through messaging apps often have their settings stripped, so those show up under "Skipped".
 
 ### Example
 
@@ -152,7 +152,7 @@ Error: folder not found: no-such-folder
 
 **Later (Schedule)**
 - [x] Export every photo's settings to a CSV file (`--csv`)
-- [ ] Support iPhone HEIC photos and Sony RAW (.ARW) files
+- [x] Support iPhone HEIC photos and Sony RAW (.ARW) files
 - [ ] Compare settings of photos marked "good" vs. "bad"
 - [ ] Filter results by date or time of day
 - [ ] Warn about likely underexposed (dark) photos

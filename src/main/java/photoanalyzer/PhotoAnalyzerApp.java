@@ -17,7 +17,7 @@ import java.util.concurrent.Callable;
         description = "Reads the camera settings saved in your photos and flags shots that are likely blurry.")
 public class PhotoAnalyzerApp implements Callable<Integer> {
 
-    @Parameters(index = "0", paramLabel = "FOLDER", description = "Folder of JPEG photos to analyze.")
+    @Parameters(index = "0", paramLabel = "FOLDER", description = "Folder of photos to analyze (JPEG, iPhone HEIC, or Sony ARW).")
     private File folder;
 
     @Option(names = "--csv", paramLabel = "FILE",
@@ -34,7 +34,7 @@ public class PhotoAnalyzerApp implements Callable<Integer> {
             return 1;
         }
         if (photoFiles.isEmpty()) {
-            System.out.println("No JPEG photos found in " + folder.getPath());
+            System.out.println("No photos (JPEG, HEIC, or ARW) found in " + folder.getPath());
             return 0;
         }
 

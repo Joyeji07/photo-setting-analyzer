@@ -8,7 +8,7 @@ import java.util.List;
 /** Finds the photo files inside a folder. */
 public class PhotoScanner {
 
-    /** Returns the JPEG files directly inside the folder, sorted by name. */
+    /** Returns the photo files (JPEG, HEIC, ARW) directly inside the folder, sorted by name. */
     public List<File> findPhotos(File folder) {
         if (!folder.exists()) {
             throw new IllegalArgumentException("folder not found: " + folder.getPath());
@@ -43,7 +43,10 @@ public class PhotoScanner {
         if (name.startsWith(".")) {
             return false;
         }
-        // toLowerCase() above handles cameras that save ".JPG" in capitals
-        return name.endsWith(".jpg") || name.endsWith(".jpeg");
+        // toLowerCase() above handles cameras that save ".JPG" in capitals.
+        // .heic is the iPhone's photo format and .arw is Sony's RAW format;
+        // metadata-extractor reads the settings from both the same way as a JPEG
+        return name.endsWith(".jpg") || name.endsWith(".jpeg")
+                || name.endsWith(".heic") || name.endsWith(".arw");
     }
 }

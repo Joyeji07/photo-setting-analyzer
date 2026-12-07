@@ -24,10 +24,15 @@ public final class TipGenerator {
         double stops = BlurChecker.stopsTooSlow(photo);
         String safeShutter = SettingsFormatter.shutter(BlurChecker.slowestSafeShutter(focal));
 
-        String why = String.format(Locale.ROOT,
-                "%s is %s slower than %s, the slowest safe handheld speed at %s, so hand shake probably blurred it.",
+        String why = String.format(Locale.ROOT, "%s is %s slower than %s, the slowest safe handheld speed at %s, ",
                 SettingsFormatter.shutter(photo.shutterSeconds()), describeStops(stops), safeShutter,
                 SettingsFormatter.focalLength(focal));
+        // Barely over the limit usually means only slightly soft, so don't overstate it
+        if (stops < 1.0 / 3) {
+            why += "so it's borderline and might be a little soft.";
+        } else {
+            why += "so hand shake probably blurred it.";
+        }
 
         String fix;
         if (stops > VERY_SLOW_STOPS) {
