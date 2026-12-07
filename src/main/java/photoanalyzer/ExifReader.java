@@ -21,9 +21,18 @@ public class ExifReader {
             throw new PhotoReadException(photo.getName(), e);
         }
 
-        // The settings are in the EXIF "SubIFD" section. Screenshots don't have one,
-        // which isn't an error, so return empty settings instead of crashing
+        // The settings are in an EXIF "SubIFD" section. Sony RAW (.ARW) files have two of them,
+        // and the first one only describes the raw image data, so I use the one that actually
+        // has a shutter speed. I found this by testing on my own camera's RAW files.
         ExifSubIFDDirectory exif = metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
+        for (ExifSubIFDDirectory section : metadata.getDirectoriesOfType(ExifSubIFDDirectory.class)) {
+            if (section.containsTag(ExifSubIFDDirectory.TAG_EXPOSURE_TIME)) {
+                exif = section;
+                break;
+            }
+        }
+        // Screenshots don't have this section at all, which isn't an error,
+        // so return empty settings instead of crashing
         if (exif == null) {
             return PhotoSettings.empty(photo.getName());
         }
