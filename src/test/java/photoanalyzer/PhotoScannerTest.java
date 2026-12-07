@@ -31,6 +31,17 @@ class PhotoScannerTest {
     }
 
     @Test
+    void findsIphoneHeicAndSonyRawFiles() throws IOException {
+        Files.createFile(folder.resolve("IMG_0001.HEIC"));
+        Files.createFile(folder.resolve("DSC04151.ARW"));
+        Files.createFile(folder.resolve("DSC04151.xmp"));
+
+        List<String> names = scanner.findPhotos(folder.toFile()).stream().map(File::getName).toList();
+
+        assertEquals(List.of("DSC04151.ARW", "IMG_0001.HEIC"), names);
+    }
+
+    @Test
     void ignoresNonPhotosHiddenFilesAndSubfolders() throws IOException {
         Files.createFile(folder.resolve("notes.txt"));
         Files.createFile(folder.resolve("._IMG_0001.JPG"));
