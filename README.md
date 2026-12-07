@@ -155,12 +155,13 @@ Error: folder not found: no-such-folder
 - [x] Support iPhone HEIC photos and Sony RAW (.ARW) files
 - [ ] Compare settings of photos marked "good" vs. "bad"
 - [ ] Filter results by date or time of day
+- [ ] Warn when ISO is much higher than needed for the shutter speed
 - [ ] Warn about likely underexposed (dark) photos
 - [ ] HTML report with charts
 
 ## Demo
 
-Video walkthrough: _link coming soon_
+Video walkthrough: [https://youtu.be/AvuJ4Ey7QII](https://youtu.be/AvuJ4Ey7QII)
 
 ## Repository Structure
 
